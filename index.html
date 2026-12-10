@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuestionForge Studio — Python + Vercel</title>
+<style>
+  :root {
+    --paper-w: 210mm;
+    --paper-min-h: 297mm;
+    --margin-mm: 12mm;
+    --q-pt: 9.8pt;
+    --opt-pt: 9.3pt;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #dde4ee;
+    color: #0f172a;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    background: #0f294a;
+    color: #f8fafc;
+    border-bottom: 3px solid #38bdf8;
+  }
+
+  .brand { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 10px; font-weight: 700; background: #0284c7; padding: 2px 7px; border-radius: 999px; }
+
+  .tab-group { display: inline-flex; background: rgba(255,255,255,0.12); border-radius: 7px; padding: 2px; gap: 2px; }
+  .tab-btn { border: none; background: transparent; color: #dbeafe; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+  .tab-btn.active { background: #38bdf8; color: #061b2e; }
+
+  .btn {
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .btn:hover { background: rgba(255,255,255,0.2); }
+  .btn.sky { background: #0284c7; border-color: #7dd3fc; }
+  .btn.green { background: #059669; border-color: #6ee7b7; }
+  .btn.amber { background: #d97706; border-color: #fcd34d; }
+  .btn.red { background: #dc2626; border-color: #fca5a5; }
+
+  .status { margin-left: auto; font-size: 11px; color: #bae6fd; font-weight: 600; }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr 310px;
+    gap: 12px;
+    padding: 12px;
+    align-items: start;
+  }
+
+  .dock {
+    position: sticky;
+    top: 56px;
+    max-height: calc(100vh - 70px);
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 11px;
+  }
+
+  .dock-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: #0f294a; margin: 2px 0 7px; }
+  .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+  label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+  input, select, textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 7px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a; }
+  textarea { resize: vertical; min-height: 62px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+
+  .sheet-wrap { display: flex; flex-direction: column; align-items: center; }
+  .sheet {
+    width: var(--paper-w);
+    min-height: var(--paper-min-h);
+    background: #fff;
+    padding: var(--margin-mm);
+    border: 1px solid #94a3b8;
+    box-shadow: 0 10px 28px rgba(15,23,42,0.16);
+    color: #000;
+    font-family: "Times New Roman", Georgia, serif;
+  }
+
+  .exam-header { border: 2px solid #000; margin-bottom: 10px; }
+  .exam-header-top { text-align: center; font-size: 14pt; font-weight: 700; padding: 6px 10px; border-bottom: 1.5px solid #000; }
+  .exam-header-meta { display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: 700; padding: 4px 10px; background: #f8fafc; }
+
+  .cols-2 { column-count: 2; column-gap: 7mm; column-rule: 0.75px solid #475569; }
+  .cols-1 { column-count: 1; }
+
+  .q-block { break-inside: avoid; page-break-inside: avoid; padding: 3px 4px 4px; margin-bottom: 5px; border: 1px solid transparent; border-radius: 4px; }
+  .q-block.selected { border-color: #0284c7; background: rgba(224,242,254,0.38); }
+  .sec-bar { font-weight: 700; font-size: 10pt; border-top: 1.2px solid #000; border-bottom: 1.2px solid #000; background: #f1f5f9; padding: 2px 5px; margin: 5px 0 3px; }
+  .dir-line { font-size: 8.8pt; font-style: italic; margin-bottom: 3px; padding: 0 2px; }
+  .q-line { display: flex; gap: 5px; align-items: flex-start; font-size: var(--q-pt); line-height: 1.3; }
+  .q-stem { flex: 1; font-weight: 700; }
+  .q-tag { font-family: "Segoe UI", sans-serif; font-size: 7pt; font-weight: 700; color: #334155; background: #e2e8f0; padding: 0 4px; border-radius: 3px; }
+  .q-opts { margin-top: 2px; padding-left: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 8px; font-size: var(--opt-pt); line-height: 1.25; }
+
+  /* Diagram zone sits strictly below text; hidden (0 height) when empty */
+  .diag-slot { display: none; margin-top: 4px; padding-left: 18px; }
+  .diag-slot.has-diag { display: block; }
+  .diag-card { display: inline-block; transform-origin: top left; border: 1px solid #94a3b8; background: #fff; padding: 2px; }
+  .diag-card svg, .diag-card img { display: block; max-width: 100%; height: auto; }
+
+  .key-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; font-family: "Segoe UI", sans-serif; font-size: 9.5pt; }
+  .key-cell { border: 1px solid #cbd5e1; border-radius: 5px; padding: 5px 7px; display: flex; justify-content: space-between; background: #f8fafc; }
+
+  .exam-summary { background: #e0f2fe; border: 1px solid #0284c7; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-family: "Segoe UI", sans-serif; font-size: 10pt; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .exam-q { border-bottom: 1px solid #e2e8f0; padding: 7px 0; font-family: "Segoe UI", sans-serif; font-size: 9.8pt; }
+  .exam-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px; }
+  .exam-opt-btn { text-align: left; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc; color: #0f172a; font-size: 9.2pt; cursor: pointer; }
+  .exam-opt-btn.picked { background: #bae6fd; border-color: #0284c7; font-weight: 700; }
+
+  @media print {
+    body { background: #fff; }
+    .topbar, .dock, .q-tag { display: none !important; }
+    .workspace { display: block; padding: 0; }
+    .sheet { width: 100%; min-height: auto; padding: 0; border: none; box-shadow: none; }
+    .q-block.selected { border-color: transparent; background: transparent; }
+    .diag-card { border: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>QuestionForge Studio</span>
+      <span class="badge">Python + Vercel</span>
+    </div>
+
+    <div class="tab-group">
+      <button class="tab-btn active" data-mode="paper">Question Paper</button>
+      <button class="tab-btn" data-mode="key">Answer Key</button>
+      <button class="tab-btn" data-mode="exam">Interactive Exam</button>
+    </div>
+
+    <button class="btn sky" id="btnPyForge">Forge via Python (/api/forge)</button>
+    <button class="btn green" id="btnExportJson">Export JSON</button>
+    <button class="btn" id="btnImportJson">Import JSON</button>
+    <input type="file" id="fileJsonInput" accept="application/json" style="display:none;" />
+    <button class="btn amber" id="btnExportCsv">Export CSV</button>
+    <button class="btn sky" id="btnPrint">Print / Save PDF</button>
+    <button class="btn red" id="btnReset">Reset Paper</button>
+    <span class="status" id="statusLabel">Ready</span>
+  </header>
+
+  <main class="workspace">
+    <aside class="dock">
+      <div class="dock-title">1. Paper Setup</div>
+      <div class="card">
+        <label>Title</label>
+        <input type="text" id="cfgTitle" />
+        <div class="row-2" style="margin-top:6px;">
+          <div><label>Code</label><input type="text" id="cfgCode" /></div>
+          <div>
+            <label>Page Size</label>
+            <select id="cfgPage">
+              <option value="A4">A4</option>
+              <option value="LEGAL">Legal</option>
+              <option value="LETTER">Letter</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label>Columns</label>
+            <select id="cfgCols">
+              <option value="2">2 Cols</option>
+              <option value="1">1 Col</option>
+            </select>
+          </div>
+          <div><label>Time (m)</label><input type="number" id="cfgTime" min="5" max="300" /></div>
+          <div><label>Neg. Mark</label><input type="number" id="cfgNeg" min="0" max="5" step="0.25" /></div>
+        </div>
+      </div>
+
+      <div class="dock-title">2. Python Blueprint Forger</div>
+      <div class="card">
+        <div class="row-2">
+          <div>
+            <label>Bank</label>
+            <select id="bpBank">
+              <option value="mat_series">MAT Series</option>
+              <option value="mat_logic">MAT Logic</option>
+              <option value="sat_science">SAT Science</option>
+              <option value="sat_math">SAT Math</option>
+            </select>
+          </div>
+          <div><label>Count</label><input type="number" id="bpCount" min="1" max="90" value="10" /></div>
+        </div>
+        <div class="row-3">
+          <div><label>Easy %</label><input type="number" id="bpEasy" min="0" max="100" value="30" /></div>
+          <div><label>Med %</label><input type="number" id="bpMed" min="0" max="100" value="40" /></div>
+          <div><label>Hard %</label><input type="number" id="bpHard" min="0" max="100" value="30" /></div>
+        </div>
+        <div class="row-2" style="margin-bottom:0;">
+          <button class="btn sky" id="btnPyAppend">Append (Python)</button>
+          <button class="btn green" id="btnPyReplace">Replace (Python)</button>
+        </div>
+      </div>
+
+      <div class="dock-title">3. Paste Raw Questions</div>
+      <div class="card">
+        <textarea id="rawInput" placeholder="1. Question text...&#10;(1) A (2) B (3) C (4) D"></textarea>
+        <button class="btn amber" style="width:100%;margin-top:6px;" id="btnParseRaw">Parse &amp; Append</button>
+      </div>
+    </aside>
+
+    <section class="sheet-wrap">
+      <div class="sheet" id="sheet"></div>
+    </section>
+
+    <aside class="dock">
+      <div class="dock-title" id="inspHeading">4. Question Inspector (Q.1)</div>
+      <div class="card">
+        <label>Stem</label>
+        <textarea id="inspStem"></textarea>
+        <div class="row-2" style="margin-top:6px;">
+          <div><label>Opt 1</label><input type="text" id="inspO1" /></div>
+          <div><label>Opt 2</label><input type="text" id="inspO2" /></div>
+          <div><label>Opt 3</label><input type="text" id="inspO3" /></div>
+          <div><label>Opt 4</label><input type="text" id="inspO4" /></div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>Answer</label>
+            <select id="inspAns">
+              <option value="1">(1)</option>
+              <option value="2">(2)</option>
+              <option value="3">(3)</option>
+              <option value="4">(4)</option>
+            </select>
+          </div>
+          <div>
+            <label>Difficulty</label>
+            <select id="inspDiff">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2" style="margin-bottom:0;">
+          <button class="btn sky" id="btnInsertQ">+ Add Q</button>
+          <button class="btn red" id="btnDeleteQ">Delete Q</button>
+        </div>
+      </div>
+
+      <div class="dock-title">5. Diagram Below Text</div>
+      <div class="card">
+        <label>SVG Code or Pasted Image (Ctrl+V)</label>
+        <textarea id="inspSvg" placeholder="<svg viewBox='0 0 180 90'>...</svg>"></textarea>
+        <div class="row-3" style="margin-top:6px;">
+          <div><label>Down Y</label><input type="number" id="diagDownY" min="0" max="240" value="0" /></div>
+          <div><label>Width</label><input type="number" id="diagW" min="40" max="260" value="170" /></div>
+          <div><label>Rotate</label><input type="number" id="diagRot" min="-180" max="180" value="0" /></div>
+        </div>
+        <button class="btn red" style="width:100%;" id="btnClearDiag">Remove Diagram</button>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const STORAGE_KEY = "questionforge_py_vercel_v1";
+const PAGE_DIMS = {
+  A4: { w: "210mm", h: "297mm" },
+  LEGAL: { w: "216mm", h: "356mm" },
+  LETTER: { w: "216mm", h: "279mm" }
+};
+
+function defaultDoc() {
+  const qs = [];
+  for (let i = 1; i <= 10; i++) {
+    qs.push({
+      number: i,
+      section: i === 1 ? "Section 1: Practice Set" : "",
+      direction: i === 1 ? "Choose the single best option for each question." : "",
+      stem: `Sample Question ${i}: If a number series increases by +${i + 1} each step starting from 2, what is step 3?`,
+      options: [String(2 + (i + 1) * 2), String(2 + (i + 1) * 3), String(2 + (i + 1)), "0"],
+      answer: 2,
+      difficulty: i % 3 === 0 ? "Hard" : (i % 2 === 0 ? "Medium" : "Easy"),
+      bloom: "K3",
+      diagram: null
+    });
+  }
+  return {
+    meta: { title: "QUESTIONFORGE PRACTICE PAPER", code: "QF-PY-2026", timeMin: 90, negMark: 0, pageSize: "A4", columns: 2, marginMm: 12 },
+    questions: qs
+  };
+}
+
+let state = (() => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.questions) && p.questions.length) return p;
+    }
+  } catch (_) {}
+  return defaultDoc();
+})();
+
+let mode = "paper";
+let selectedIdx = 0;
+let examAnswers = {};
+let syncing = false;
+
+function persist(msg = "Saved") {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById("statusLabel").textContent = msg;
+  } catch (_) {}
+}
+
+function renumber() {
+  state.questions.forEach((q, i) => { q.number = i + 1; });
+}
+
+function syncControls() {
+  syncing = true;
+  document.getElementById("cfgTitle").value = state.meta.title || "";
+  document.getElementById("cfgCode").value = state.meta.code || "";
+  document.getElementById("cfgPage").value = state.meta.pageSize || "A4";
+  document.getElementById("cfgCols").value = String(state.meta.columns || 2);
+  document.getElementById("cfgTime").value = state.meta.timeMin || 90;
+  document.getElementById("cfgNeg").value = state.meta.negMark || 0;
+
+  const q = state.questions[selectedIdx];
+  if (q) {
+    document.getElementById("inspHeading").textContent = `4. Question Inspector (Q.${q.number})`;
+    document.getElementById("inspStem").value = q.stem || "";
+    document.getElementById("inspO1").value = q.options[0] || "";
+    document.getElementById("inspO2").value = q.options[1] || "";
+    document.getElementById("inspO3").value = q.options[2] || "";
+    document.getElementById("inspO4").value = q.options[3] || "";
+    document.getElementById("inspAns").value = String(q.answer || 1);
+    document.getElementById("inspDiff").value = q.difficulty || "Medium";
+    const d = q.diagram;
+    document.getElementById("inspSvg").value = d ? (d.markup || "") : "";
+    document.getElementById("diagDownY").value = d ? Math.max(0, Number(d.downY) || 0) : 0;
+    document.getElementById("diagW").value = d ? (Number(d.width) || 170) : 170;
+    document.getElementById("diagRot").value = d ? (Number(d.rotate) || 0) : 0;
+  }
+  syncing = false;
+}
+
+function buildDiagram(d) {
+  if (!d || !d.markup) return null;
+  const card = document.createElement("div");
+  card.className = "diag-card";
+  card.style.marginTop = Math.max(0, Number(d.downY) || 0) + "px";
+  card.style.transform = `rotate(${Number(d.rotate) || 0}deg)`;
+  const w = Math.max(40, Math.min(260, Number(d.width) || 170));
+  const txt = d.markup.trim();
+  if (txt.startsWith("data:image/")) {
+    const img = document.createElement("img");
+    img.src = txt;
+    img.style.width = w + "px";
+    card.appendChild(img);
+  } else if (txt.toLowerCase().includes("<svg")) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = txt;
+    const svg = wrap.querySelector("svg");
+    if (svg) {
+      svg.setAttribute("width", String(w));
+      svg.style.width = w + "px";
+      svg.style.height = "auto";
+      card.appendChild(svg);
+    }
+  }
+  return card.childNodes.length ? card : null;
+}
+
+function render() {
+  renumber();
+  const dim = PAGE_DIMS[state.meta.pageSize] || PAGE_DIMS.A4;
+  document.documentElement.style.setProperty("--paper-w", dim.w);
+  document.documentElement.style.setProperty("--paper-min-h", dim.h);
+  document.documentElement.style.setProperty("--margin-mm", (state.meta.marginMm || 12) + "mm");
+
+  const sheet = document.getElementById("sheet");
+  sheet.innerHTML = `
+    <div class="exam-header">
+      <div class="exam-header-top">${state.meta.title}</div>
+      <div class="exam-header-meta">
+        <span>Code: ${state.meta.code}</span>
+        <span>Time: ${state.meta.timeMin} Min</span>
+        <span>Total Qs: ${state.questions.length}</span>
+      </div>
+    </div>
+  `;
+
+  if (mode === "paper") {
+    const cols = document.createElement("div");
+    cols.className = Number(state.meta.columns) === 1 ? "cols-1" : "cols-2";
+    state.questions.forEach((q, idx) => {
+      const b = document.createElement("div");
+      b.className = "q-block" + (idx === selectedIdx ? " selected" : "");
+      b.onclick = () => { selectedIdx = idx; render(); };
+
+      if (q.direction) {
+        b.innerHTML += `<div class="sec-bar">${q.section}</div><div class="dir-line">Directions: ${q.direction}</div>`;
+      }
+      const line = document.createElement("div");
+      line.className = "q-line";
+      line.innerHTML = `<strong>${q.number}.</strong><div class="q-stem">${q.stem}</div><span class="q-tag">${q.difficulty}</span>`;
+      b.appendChild(line);
+
+      const opts = document.createElement("div");
+      opts.className = "q-opts";
+      (q.options || []).forEach((o, oi) => {
+        opts.innerHTML += `<div>(${oi + 1}) ${o}</div>`;
+      });
+      b.appendChild(opts);
+
+      const slot = document.createElement("div");
+      slot.className = "diag-slot";
+      const dEl = buildDiagram(q.diagram);
+      if (dEl) { slot.classList.add("has-diag"); slot.appendChild(dEl); }
+      b.appendChild(slot);
+      cols.appendChild(b);
+    });
+    sheet.appendChild(cols);
+  } else if (mode === "key") {
+    const g = document.createElement("div");
+    g.className = "key-grid";
+    state.questions.forEach((q) => {
+      g.innerHTML += `<div class="key-cell"><span>Q.${q.number}</span><strong>(${q.answer})</strong></div>`;
+    });
+    sheet.appendChild(g);
+  } else {
+    let att = 0, cor = 0, wrg = 0;
+    state.questions.forEach((q, i) => {
+      if (examAnswers[i]) {
+        att++;
+        if (examAnswers[i] === Number(q.answer)) cor++;
+        else wrg++;
+      }
+    });
+    const score = cor - wrg * (Number(state.meta.negMark) || 0);
+    sheet.innerHTML += `<div class="exam-summary"><span>Attempted: ${att}/${state.questions.length}</span><span>Correct: ${cor}</span><span>Wrong: ${wrg}</span><span>Score: ${score}</span></div>`;
+    state.questions.forEach((q, i) => {
+      const row = document.createElement("div");
+      row.className = "exam-q";
+      row.innerHTML = `<div><strong>Q.${q.number}.</strong> ${q.stem}</div>`;
+      const grid = document.createElement("div");
+      grid.className = "exam-opts";
+      (q.options || []).forEach((o, oi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "exam-opt-btn" + (examAnswers[i] === oi + 1 ? " picked" : "");
+        btn.textContent = `(${oi + 1}) ${o}`;
+        btn.onclick = () => { examAnswers[i] = oi + 1; render(); };
+        grid.appendChild(btn);
+      });
+      row.appendChild(grid);
+      sheet.appendChild(row);
+    });
+  }
+  syncControls();
+}
+
+async function runPythonForge(replace) {
+  const status = document.getElementById("statusLabel");
+  status.textContent = "Calling Python /api/forge...";
+  try {
+    const res = await fetch("/api/forge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bank: document.getElementById("bpBank").value,
+        count: Number(document.getElementById("bpCount").value) || 10,
+        easy_pct: Number(document.getElementById("bpEasy").value) || 30,
+        med_pct: Number(document.getElementById("bpMed").value) || 40
+      })
+    });
+    const data = await res.json();
+    const qs = Array.isArray(data.questions) ? data.questions : [];
+    if (replace) state.questions = qs;
+    else state.questions.push(...qs);
+    selectedIdx = 0;
+    render();
+    persist(`Python forged ${qs.length} Qs`);
+  } catch (err) {
+    status.textContent = "API error (works once deployed on Vercel)";
+  }
+}
+
+document.querySelectorAll(".tab-btn").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    mode = b.dataset.mode;
+    render();
+  };
+});
+
+document.getElementById("btnPyForge").onclick = () => runPythonForge(true);
+document.getElementById("btnPyAppend").onclick = () => runPythonForge(false);
+document.getElementById("btnPyReplace").onclick = () => runPythonForge(true);
+document.getElementById("btnPrint").onclick = () => window.print();
+
+document.getElementById("cfgTitle").oninput = (e) => { state.meta.title = e.target.value; render(); persist(false); };
+document.getElementById("cfgCode").oninput = (e) => { state.meta.code = e.target.value; render(); persist(false); };
+document.getElementById("cfgPage").onchange = (e) => { state.meta.pageSize = e.target.value; render(); persist(); };
+document.getElementById("cfgCols").onchange = (e) => { state.meta.columns = Number(e.target.value) || 2; render(); persist(); };
+document.getElementById("cfgTime").oninput = (e) => { state.meta.timeMin = Number(e.target.value) || 90; render(); persist(false); };
+document.getElementById("cfgNeg").oninput = (e) => { state.meta.negMark = Number(e.target.value) || 0; render(); persist(false); };
+
+["inspStem", "inspO1", "inspO2", "inspO3", "inspO4", "inspAns", "inspDiff"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (syncing) return;
+    const q = state.questions[selectedIdx];
+    if (!q) return;
+    q.stem = document.getElementById("inspStem").value;
+    q.options = [
+      document.getElementById("inspO1").value,
+      document.getElementById("inspO2").value,
+      document.getElementById("inspO3").value,
+      document.getElementById("inspO4").value
+    ];
+    q.answer = Number(document.getElementById("inspAns").value) || 1;
+    q.difficulty = document.getElementById("inspDiff").value;
+    render();
+    persist(false);
+  });
+});
+
+["inspSvg", "diagDownY", "diagW", "diagRot"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (syncing) return;
+    const q = state.questions[selectedIdx];
+    if (!q) return;
+    const markup = document.getElementById("inspSvg").value.trim();
+    q.diagram = markup ? {
+      markup,
+      downY: Math.max(0, Number(document.getElementById("diagDownY").value) || 0),
+      width: Math.max(40, Math.min(260, Number(document.getElementById("diagW").value) || 170)),
+      rotate: Number(document.getElementById("diagRot").value) || 0
+    } : null;
+    render();
+    persist(false);
+  });
+});
+
+document.getElementById("btnClearDiag").onclick = () => {
+  const q = state.questions[selectedIdx];
+  if (!q) return;
+  q.diagram = null;
+  render();
+  persist("Diagram removed");
+};
+
+document.getElementById("btnInsertQ").onclick = () => {
+  state.questions.splice(selectedIdx + 1, 0, {
+    number: 0, section: "", direction: "",
+    stem: "New question...", options: ["Opt 1", "Opt 2", "Opt 3", "Opt 4"],
+    answer: 1, difficulty: "Medium", bloom: "K3", diagram: null
+  });
+  selectedIdx++;
+  render();
+  persist("Added question");
+};
+
+document.getElementById("btnDeleteQ").onclick = () => {
+  if (state.questions.length <= 1) return;
+  state.questions.splice(selectedIdx, 1);
+  selectedIdx = Math.max(0, selectedIdx - 1);
+  render();
+  persist("Deleted question");
+};
+
+document.getElementById("btnParseRaw").onclick = () => {
+  const lines = document.getElementById("rawInput").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  let cur = null, oi = 0;
+  for (const ln of lines) {
+    const qm = ln.match(/^(?:Q\.?\s*)?(\d+)[\.)\:-]\s*(.+)$/i);
+    const om = ln.match(/^(?:\(?([1-4a-dA-D])\)?[\.)\:-])\s*(.+)$/);
+    if (qm && !/^\([1-4]\)/.test(ln)) {
+      if (cur) state.questions.push(cur);
+      cur = { number: 0, section: "", direction: "", stem: qm[2].trim(), options: ["Opt 1", "Opt 2", "Opt 3", "Opt 4"], answer: 1, difficulty: "Medium", bloom: "K3", diagram: null };
+      oi = 0;
+    } else if (cur && om) {
+      cur.options[Math.min(3, oi)] = om[2].trim();
+      oi++;
+    } else if (cur) {
+      cur.stem += " " + ln;
+    }
+  }
+  if (cur) state.questions.push(cur);
+  render();
+  persist("Parsed raw questions");
+};
+
+document.getElementById("btnExportJson").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "questionforge.json";
+  a.click();
+};
+
+document.getElementById("btnImportJson").onclick = () => document.getElementById("fileJsonInput").click();
+document.getElementById("fileJsonInput").onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const p = JSON.parse(r.result);
+      if (p && Array.isArray(p.questions)) { state = p; selectedIdx = 0; render(); persist("Imported JSON"); }
+    } catch (_) { alert("Invalid JSON"); }
+  };
+  r.readAsText(f);
+};
+
+document.getElementById("btnExportCsv").onclick = () => {
+  renumber();
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = ["Q_No,Difficulty,Bloom,Question,Opt1,Opt2,Opt3,Opt4,Answer"];
+  state.questions.forEach((q) => rows.push([q.number, q.difficulty, q.bloom, q.stem, q.options[0], q.options[1], q.options[2], q.options[3], q.answer].map(esc).join(",")));
+  const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "questionforge.csv";
+  a.click();
+};
+
+document.getElementById("btnReset").onclick = () => {
+  state = defaultDoc();
+  examAnswers = {};
+  selectedIdx = 0;
+  render();
+  persist("Reset paper");
+};
+
+window.addEventListener("paste", (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const it of items) {
+    if (it.type && it.type.startsWith("image/")) {
+      const q = state.questions[selectedIdx];
+      if (!q) return;
+      const r = new FileReader();
+      r.onload = () => {
+        q.diagram = {
+          markup: r.result,
+          downY: Math.max(0, Number(document.getElementById("diagDownY").value) || 0),
+          width: Math.max(40, Math.min(260, Number(document.getElementById("diagW").value) || 170)),
+          rotate: Number(document.getElementById("diagRot").value) || 0
+        };
+        render();
+        persist("Pasted image");
+      };
+      r.readAsDataURL(it.getAsFile());
+      break;
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
